@@ -1,0 +1,21 @@
+<header class="site-header">
+  <a class="brand" routerLink="/">Resaleplot</a>
+  <nav>
+    <a routerLink="/" [routerLinkActiveOptions]="{ exact: true }" routerLinkActive="active">Home</a>
+    <a routerLink="/plots" routerLinkActive="active">Plots</a>
+    <a routerLink="/contact" routerLinkActive="active">Contact</a>
+  </nav>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer class="site-footer">
+  <div>
+    <strong>Abdul Rahman</strong> · Resaleplot
+    <br />
+    <a href="tel:+919566153531">+91 95661 53531</a> · <a href="https://wa.me/919566153531">WhatsApp</a>
+  </div>
+  <small>© {{ year }} resaleplot.com. All rights reserved.</small>
+</footer>

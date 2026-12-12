@@ -1,0 +1,15 @@
+[Unit]
+Description=Resaleplot Flask app (Waitress)
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/resaleplot/backend
+Environment=RESALEPLOT_CORS_ORIGIN=https://resaleplot.com
+ExecStart=/var/www/resaleplot/venv/bin/python -m waitress --listen=127.0.0.1:8080 app:app
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
