@@ -3,6 +3,7 @@ import re
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import quote
 
 from flask import Flask, abort, jsonify, request, send_from_directory
 
@@ -22,6 +23,8 @@ SITE_INFO = {
     "phone": "9566153531",
     "domain": "resaleplot.com",
 }
+
+OWNER_WHATSAPP = "919566153531"
 
 # Sample listings. Replace with real inventory before going live.
 PLOTS = [
@@ -126,6 +129,17 @@ def get_plot(plot_id):
     return jsonify(plot)
 
 
+def build_whatsapp_url(name, phone, email, plot, message):
+    lines = ["New enquiry from Resaleplot website", f"Name: {name}", f"Phone: {phone}"]
+    if email:
+        lines.append(f"Email: {email}")
+    if plot:
+        lines.append(f"Plot: #{plot['id']} {plot['title']}")
+    if message:
+        lines.append(f"Message: {message}")
+    return f"https://wa.me/{OWNER_WHATSAPP}?text={quote(chr(10).join(lines))}"
+
+
 @app.post("/api/enquiries")
 def create_enquiry():
     data = request.get_json(silent=True) or {}
@@ -158,7 +172,13 @@ def create_enquiry():
              datetime.now(timezone.utc).isoformat()),
         )
     conn.close()
-    return jsonify({"message": "Thank you. We will contact you shortly."}), 201
+
+    plot = next((p for p in PLOTS if p["id"] == plot_id), None) if plot_id is not None else None
+    whatsapp_url = build_whatsapp_url(name, phone, email, plot, message)
+    return jsonify({
+        "message": "Thank you. We will contact you shortly.",
+        "whatsapp_url": whatsapp_url,
+    }), 201
 
 
 init_db()

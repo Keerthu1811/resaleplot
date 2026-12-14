@@ -32,6 +32,7 @@ export interface EnquiryPayload {
 
 export interface EnquiryResponse {
   message: string;
+  whatsapp_url: string;
 }
 
 @Injectable({ providedIn: 'root' })
