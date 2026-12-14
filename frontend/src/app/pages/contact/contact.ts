@@ -17,6 +17,14 @@ import { ApiService } from '../../services/api.service';
 
       @if (sent()) {
         <p class="success">{{ successMessage() }}</p>
+        @if (whatsappUrl()) {
+          <p>
+            <a class="btn wa" [href]="whatsappUrl()" target="_blank" rel="noopener">
+              Send on WhatsApp to Abdul Rahman
+            </a>
+          </p>
+          <p class="muted">Your enquiry is already filled in. Tap the button and then Send in WhatsApp.</p>
+        }
         <a routerLink="/plots">Browse more plots</a>
       } @else {
         <form (ngSubmit)="submit()" #form="ngForm" novalidate class="form">
@@ -82,6 +90,7 @@ export class ContactComponent implements OnInit {
   protected readonly submitting = signal(false);
   protected readonly sent = signal(false);
   protected readonly successMessage = signal('');
+  protected readonly whatsappUrl = signal('');
 
   ngOnInit(): void {
     const plot = Number(this.route.snapshot.queryParamMap.get('plot'));
@@ -106,6 +115,7 @@ export class ContactComponent implements OnInit {
       .subscribe({
         next: (res) => {
           this.successMessage.set(res.message);
+          this.whatsappUrl.set(res.whatsapp_url);
           this.sent.set(true);
           this.submitting.set(false);
         },
