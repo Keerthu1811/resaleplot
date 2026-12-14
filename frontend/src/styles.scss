@@ -17,14 +17,15 @@
 body {
   margin: 0;
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-size: 1.1rem;
   color: var(--ink);
   background: var(--surface);
-  line-height: 1.55;
+  line-height: 1.6;
 }
 
 a { color: var(--brand); }
 
-h1, h2, h3 { line-height: 1.25; font-family: Georgia, 'Times New Roman', serif; font-weight: 500; }
+h1, h2, h3 { line-height: 1.25; font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; font-weight: 700; }
 
 .container { max-width: 1100px; margin: 0 auto; padding: 2.5rem 1.25rem; }
 .narrow { max-width: 680px; }
@@ -104,7 +105,7 @@ h1, h2, h3 { line-height: 1.25; font-family: Georgia, 'Times New Roman', serif; 
   padding: 1.25rem;
   color: inherit;
   text-decoration: none;
-  h3 { margin: .5rem 0; }
+  h3 { margin: .5rem 0; font-size: 1.3rem; }
   p { margin: .25rem 0; }
 }
 
@@ -200,7 +201,7 @@ h1, h2, h3 { line-height: 1.25; font-family: Georgia, 'Times New Roman', serif; 
   @media (min-width: 860px) { grid-template-columns: 1.6fr 1fr; }
 }
 
-.hero-copy h1 { font-size: clamp(2.2rem, 4.8vw, 3.4rem); font-weight: 400; }
+.hero-copy h1 { font-size: clamp(2.2rem, 4.8vw, 3.4rem); font-weight: 700; }
 .eyebrow {
   display: inline-block;
   color: var(--brand);
@@ -299,8 +300,8 @@ h1, h2, h3 { line-height: 1.25; font-family: Georgia, 'Times New Roman', serif; 
   &:hover { transform: translateY(-2px); }
 }
 
-.card, .plot-card, .btn { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
-.card:hover { transform: translateY(-3px); box-shadow: 0 10px 22px rgba(29, 36, 48, .08); }
+.card, .plot-card, .btn { transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease; }
+.card:hover, .plot-card:hover { transform: translateY(-6px) scale(1.03); box-shadow: 0 18px 36px rgba(29, 36, 48, .14); }
 
 .reveal { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s ease; }
 .reveal.in-view { opacity: 1; transform: none; }
@@ -312,6 +313,6 @@ h1, h2, h3 { line-height: 1.25; font-family: Georgia, 'Times New Roman', serif; 
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
   .card, .plot-card, .btn, .whatsapp-float { transition: none; }
-  .card:hover, .whatsapp-float:hover { transform: none; }
+  .card:hover, .plot-card:hover, .whatsapp-float:hover { transform: none; }
 }
 
