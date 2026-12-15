@@ -2,24 +2,22 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { ApiService, Plot } from '../../services/api.service';
+import { ContentService } from '../../services/content.service';
 import { RevealDirective } from '../../shared/reveal.directive';
 
 @Component({
   imports: [DecimalPipe, RouterLink, RevealDirective],
   selector: 'app-home',
   template: `
-    <section class="hero-wrap">
+    <section class="hero-wrap" [style.--hero-image]="'url(' + content.get('home.hero_image') + ')'">
       <div class="hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow">Resale plots · Abdul Rahman</p>
-          <h1>Buy a resale plot with clear papers and a straight answer.</h1>
-          <p>
-            Browse available plots, check their approval status and locality, then speak directly to
-            Abdul Rahman before you decide.
-          </p>
+          <p class="eyebrow">{{ content.get('home.eyebrow') }}</p>
+          <h1>{{ content.get('home.title') }}</h1>
+          <p>{{ content.get('home.subtitle') }}</p>
           <div class="actions">
-            <a class="btn primary" routerLink="/plots">Browse plots</a>
-            <a class="btn wa" href="https://wa.me/919566153531" target="_blank" rel="noopener">WhatsApp Abdul Rahman</a>
+            <a class="btn primary" routerLink="/plots">{{ content.get('home.cta_browse') }}</a>
+            <a class="btn wa" [href]="content.whatsappLink()" target="_blank" rel="noopener">{{ content.get('home.cta_whatsapp') }}</a>
           </div>
         </div>
         <aside class="hero-panel">
@@ -40,26 +38,26 @@ import { RevealDirective } from '../../shared/reveal.directive';
     </section>
 
     <section class="container" appReveal>
-      <h2>Why buy through Resaleplot</h2>
+      <h2>{{ content.get('home.why_title') }}</h2>
       <div class="grid three">
         <article class="card">
-          <h3>Check the papers first</h3>
-          <p>Every listing states its approval status. Ask for the sale deed and encumbrance certificate before you commit.</p>
+          <h3>{{ content.get('home.why1_title') }}</h3>
+          <p>{{ content.get('home.why1_text') }}</p>
         </article>
         <article class="card">
-          <h3>Know the locality</h3>
-          <p>Each plot names its locality so you can judge access and growth for yourself.</p>
+          <h3>{{ content.get('home.why2_title') }}</h3>
+          <p>{{ content.get('home.why2_text') }}</p>
         </article>
         <article class="card">
-          <h3>Talk to the owner</h3>
-          <p>Call or WhatsApp +91 95661 53531 to get a direct answer on any plot.</p>
+          <h3>{{ content.get('home.why3_title') }}</h3>
+          <p>{{ content.get('home.why3_text') }}</p>
         </article>
       </div>
     </section>
 
     <section class="container" appReveal>
       <div class="section-head">
-        <h2>Featured plots</h2>
+        <h2>{{ content.get('home.featured_title') }}</h2>
         <a routerLink="/plots">View all</a>
       </div>
       @if (loading()) {
@@ -70,6 +68,9 @@ import { RevealDirective } from '../../shared/reveal.directive';
         <div class="grid three">
           @for (p of featured(); track p.id) {
             <a class="card plot-card" [routerLink]="['/plots', p.id]">
+              @if (p.images[0]; as img) {
+                <img class="plot-thumb" [src]="img" [alt]="p.title" loading="lazy" />
+              }
               <span class="badge" [class.reserved]="p.status === 'Reserved'">{{ p.status }}</span>
               <h3>{{ p.title }}</h3>
               <p class="muted">{{ p.locality }}</p>
@@ -81,28 +82,29 @@ import { RevealDirective } from '../../shared/reveal.directive';
     </section>
 
     <section class="container" appReveal>
-      <h2>How it works</h2>
+      <h2>{{ content.get('home.steps_title') }}</h2>
       <ol class="steps">
-        <li><strong>Pick a plot</strong><span class="muted">Compare size, price and locality.</span></li>
-        <li><strong>Send an enquiry</strong><span class="muted">Tell us what you need. It goes straight to Abdul Rahman.</span></li>
-        <li><strong>Visit and verify</strong><span class="muted">See the land and check the papers before you pay.</span></li>
+        <li><strong>{{ content.get('home.step1_title') }}</strong><span class="muted">{{ content.get('home.step1_text') }}</span></li>
+        <li><strong>{{ content.get('home.step2_title') }}</strong><span class="muted">{{ content.get('home.step2_text') }}</span></li>
+        <li><strong>{{ content.get('home.step3_title') }}</strong><span class="muted">{{ content.get('home.step3_text') }}</span></li>
       </ol>
     </section>
 
     <section class="cta-band" appReveal>
       <div>
-        <h2>Ready to talk about a plot?</h2>
-        <p>Send an enquiry or message Abdul Rahman on WhatsApp.</p>
+        <h2>{{ content.get('home.cta_title') }}</h2>
+        <p>{{ content.get('home.cta_text') }}</p>
       </div>
       <div class="actions">
         <a class="btn primary" routerLink="/contact">Send an enquiry</a>
-        <a class="btn wa" href="https://wa.me/919566153531" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="btn wa" [href]="content.whatsappLink()" target="_blank" rel="noopener">WhatsApp</a>
       </div>
     </section>
   `,
 })
 export class HomeComponent implements OnInit {
   private readonly api = inject(ApiService);
+  protected readonly content = inject(ContentService);
   protected readonly plots = signal<Plot[]>([]);
   protected readonly featured = computed(() => this.plots().slice(0, 3));
   protected readonly totalCount = computed(() => this.plots().length);

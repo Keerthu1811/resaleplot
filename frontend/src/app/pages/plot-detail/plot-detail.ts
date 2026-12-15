@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, Plot } from '../../services/api.service';
+import { ContentService } from '../../services/content.service';
 
 @Component({
   imports: [DecimalPipe, RouterLink],
@@ -29,9 +30,17 @@ import { ApiService, Plot } from '../../services/api.service';
 
         <p>{{ p.description }}</p>
 
+        @if (p.images.length) {
+          <div class="gallery">
+            @for (img of p.images; track img) {
+              <img [src]="img" [alt]="p.title" loading="lazy" />
+            }
+          </div>
+        }
+
         <div class="actions">
           <a class="btn primary" [routerLink]="['/contact']" [queryParams]="{ plot: p.id }">Enquire about this plot</a>
-          <a class="btn" href="https://wa.me/919566153531">WhatsApp</a>
+          <a class="btn" [href]="content.whatsappLink()">WhatsApp</a>
         </div>
       } @else {
         <p class="error">Could not load this plot. Please try again later.</p>
@@ -42,6 +51,7 @@ import { ApiService, Plot } from '../../services/api.service';
 export class PlotDetailComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
+  protected readonly content = inject(ContentService);
   protected readonly plot = signal<Plot | null>(null);
   protected readonly loading = signal(true);
   protected readonly notFound = signal(false);

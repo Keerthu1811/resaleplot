@@ -31,6 +31,9 @@ import { ApiService, Plot, PlotStatus } from '../../services/api.service';
         <div class="grid three">
           @for (p of plots(); track p.id) {
             <a class="card plot-card" [routerLink]="['/plots', p.id]">
+              @if (p.images[0]; as img) {
+                <img class="plot-thumb" [src]="img" [alt]="p.title" loading="lazy" />
+              }
               <span class="badge" [class.reserved]="p.status === 'Reserved'">{{ p.status }}</span>
               <h3>{{ p.title }}</h3>
               <p class="muted">{{ p.locality }} · {{ p.approval }}</p>

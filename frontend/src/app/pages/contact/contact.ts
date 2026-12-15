@@ -2,17 +2,18 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../services/api.service';
+import { ContentService } from '../../services/content.service';
 
 @Component({
   imports: [FormsModule, RouterLink],
   selector: 'app-contact',
   template: `
     <section class="container narrow">
-      <h1>Send an enquiry</h1>
-      <p>Tell us what you are looking for. Abdul Rahman will reply directly.</p>
+      <h1>{{ content.get('contact.title') }}</h1>
+      <p>Tell us what you are looking for. {{ content.get('site.owner_name') }} will reply directly.</p>
       <p>
-        Call or WhatsApp: <a href="tel:+919566153531">+91 95661 53531</a> ·
-        <a href="https://wa.me/919566153531">WhatsApp</a>
+        Call or WhatsApp: <a [href]="'tel:+' + content.get('site.whatsapp_number')">{{ content.get('site.phone_display') }}</a> ·
+        <a [href]="content.whatsappLink()">WhatsApp</a>
       </p>
 
       @if (sent()) {
@@ -81,6 +82,7 @@ import { ApiService } from '../../services/api.service';
 })
 export class ContactComponent implements OnInit {
   private readonly api = inject(ApiService);
+  protected readonly content = inject(ContentService);
   private readonly route = inject(ActivatedRoute);
 
   protected model = { name: '', phone: '', email: '', message: '' };
