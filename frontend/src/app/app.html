@@ -11,13 +11,14 @@
   <router-outlet />
 </main>
 
-<a class="whatsapp-float" href="https://wa.me/919566153531" target="_blank" rel="noopener" aria-label="Chat with Abdul Rahman on WhatsApp">WhatsApp</a>
+  <a class="whatsapp-float" [href]="content.whatsappLink()" target="_blank" rel="noopener" aria-label="Chat with the owner on WhatsApp">WhatsApp</a>
 
 <footer class="site-footer">
   <div>
-    <strong>Abdul Rahman</strong> · Resaleplot
+      <strong>{{ content.get('site.owner_name') }}</strong> · {{ content.get('footer.tagline') }}
     <br />
-    <a href="tel:+919566153531">+91 95661 53531</a> · <a href="https://wa.me/919566153531">WhatsApp</a>
+      <a [href]="'tel:+' + content.get('site.whatsapp_number')">{{ content.get('site.phone_display') }}</a> ·
+      <a [href]="content.whatsappLink()">WhatsApp</a>
   </div>
   <small>© {{ year }} resaleplot.com. All rights reserved.</small>
 </footer>

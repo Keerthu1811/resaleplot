@@ -1,14 +1,16 @@
 import os
 import re
-import sqlite3
-from datetime import datetime, timezone
+import secrets
 from pathlib import Path
 from urllib.parse import quote
 
 from flask import Flask, abort, jsonify, request, send_from_directory
 
+import media
+import store
+from admin import admin_bp
+
 BASE_DIR = Path(__file__).resolve().parent
-DB_PATH = Path(os.environ.get("RESALEPLOT_DB", BASE_DIR / "enquiries.db"))
 ALLOWED_ORIGIN = os.environ.get("RESALEPLOT_CORS_ORIGIN", "http://localhost:4200")
 FRONTEND_DIST = Path(
     os.environ.get(
@@ -17,84 +19,26 @@ FRONTEND_DIST = Path(
     )
 )
 
-SITE_INFO = {
-    "name": "Resaleplot",
-    "owner": "Abdul Rahman",
-    "phone": "9566153531",
-    "domain": "resaleplot.com",
-}
-
-OWNER_WHATSAPP = "919566153531"
-
-# Sample listings. Replace with real inventory before going live.
-PLOTS = [
-    {
-        "id": 1,
-        "title": "Corner plot near main road",
-        "locality": "Sample Locality A",
-        "area_sqft": 1200,
-        "price_lakhs": 45.0,
-        "approval": "DTCP Approved",
-        "status": "Available",
-        "description": "Corner site with road access on two sides. Clear title documents available on request.",
-    },
-    {
-        "id": 2,
-        "title": "East-facing residential plot",
-        "locality": "Sample Locality B",
-        "area_sqft": 1800,
-        "price_lakhs": 62.5,
-        "approval": "DTCP Approved",
-        "status": "Available",
-        "description": "East-facing plot in a developed layout with water and power connections nearby.",
-    },
-    {
-        "id": 3,
-        "title": "Plot with registered sale deed",
-        "locality": "Sample Locality C",
-        "area_sqft": 2400,
-        "price_lakhs": 88.0,
-        "approval": "Panchayat Approved",
-        "status": "Reserved",
-        "description": "Resale plot with the original sale deed and encumbrance certificate.",
-    },
-]
-
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 PHONE_RE = re.compile(r"^\+?\d{10,13}$")
 
 app = Flask(__name__)
-
-
-def get_db():
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
-    return conn
-
-
-def init_db():
-    conn = get_db()
-    with conn:
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS enquiries (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                email TEXT,
-                plot_id INTEGER,
-                message TEXT,
-                created_at TEXT NOT NULL
-            )
-            """
-        )
-    conn.close()
+app.config.update(
+    SECRET_KEY=os.environ.get("SECRET_KEY") or secrets.token_hex(32),
+    PERMANENT_SESSION_LIFETIME=8 * 60 * 60,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    # Secure cookies need HTTPS, which Render provides. Local runs use plain HTTP.
+    SESSION_COOKIE_SECURE=bool(os.environ.get("RENDER")),
+    MAX_CONTENT_LENGTH=media.MAX_UPLOAD_BYTES + 64 * 1024,
+)
+app.register_blueprint(admin_bp)
 
 
 @app.after_request
 def add_cors_headers(response):
     response.headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN
-    response.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
+    response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, DELETE, OPTIONS"
     response.headers["Access-Control-Allow-Headers"] = "Content-Type"
     return response
 
@@ -109,27 +53,41 @@ def health():
     return jsonify({"status": "ok"})
 
 
+@app.get("/api/content")
+def site_content():
+    return jsonify(store.get_content())
+
+
 @app.get("/api/site")
 def site_info():
-    return jsonify(SITE_INFO)
+    content = store.get_content()
+    return jsonify({
+        "name": "Resaleplot",
+        "owner": content["site.owner_name"],
+        "phone": content["site.whatsapp_number"],
+        "domain": "resaleplot.com",
+    })
 
 
 @app.get("/api/plots")
 def list_plots():
-    status = request.args.get("status")
-    items = [p for p in PLOTS if not status or p["status"].lower() == status.lower()]
-    return jsonify(items)
+    return jsonify(store.list_plots(request.args.get("status")))
 
 
 @app.get("/api/plots/<int:plot_id>")
 def get_plot(plot_id):
-    plot = next((p for p in PLOTS if p["id"] == plot_id), None)
+    plot = store.get_plot(plot_id)
     if plot is None:
         return jsonify({"error": "Plot not found"}), 404
     return jsonify(plot)
 
 
-def build_whatsapp_url(name, phone, email, plot, message):
+@app.get("/uploads/<path:name>")
+def serve_upload(name):
+    return send_from_directory(media.UPLOAD_DIR, name)
+
+
+def build_whatsapp_url(owner_number, name, phone, email, plot, message):
     lines = ["New enquiry from Resaleplot website", f"Name: {name}", f"Phone: {phone}"]
     if email:
         lines.append(f"Email: {email}")
@@ -137,7 +95,7 @@ def build_whatsapp_url(name, phone, email, plot, message):
         lines.append(f"Plot: #{plot['id']} {plot['title']}")
     if message:
         lines.append(f"Message: {message}")
-    return f"https://wa.me/{OWNER_WHATSAPP}?text={quote(chr(10).join(lines))}"
+    return f"https://wa.me/{owner_number}?text={quote(chr(10).join(lines))}"
 
 
 @app.post("/api/enquiries")
@@ -158,30 +116,26 @@ def create_enquiry():
         errors["email"] = "Enter a valid email address."
     if len(message) > 1000:
         errors["message"] = "Message must be 1000 characters or fewer."
-    if plot_id is not None and not any(p["id"] == plot_id for p in PLOTS):
-        errors["plot_id"] = "Unknown plot."
+
+    plot = None
+    if plot_id is not None:
+        plot = store.get_plot(plot_id) if isinstance(plot_id, int) else None
+        if plot is None:
+            errors["plot_id"] = "Unknown plot."
     if errors:
         return jsonify({"errors": errors}), 400
 
-    conn = get_db()
-    with conn:
-        conn.execute(
-            "INSERT INTO enquiries (name, phone, email, plot_id, message, created_at) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (name, phone, email or None, plot_id, message or None,
-             datetime.now(timezone.utc).isoformat()),
-        )
-    conn.close()
+    store.create_enquiry(name, phone, email, plot_id, message)
 
-    plot = next((p for p in PLOTS if p["id"] == plot_id), None) if plot_id is not None else None
-    whatsapp_url = build_whatsapp_url(name, phone, email, plot, message)
+    owner_number = store.get_content()["site.whatsapp_number"]
+    whatsapp_url = build_whatsapp_url(owner_number, name, phone, email, plot, message)
     return jsonify({
         "message": "Thank you. We will contact you shortly.",
         "whatsapp_url": whatsapp_url,
     }), 201
 
 
-init_db()
+store.init_db()
 
 
 @app.get("/", defaults={"path": ""})

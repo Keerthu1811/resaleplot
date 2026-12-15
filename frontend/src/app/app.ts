@@ -1,6 +1,7 @@
 import { Component, DOCUMENT, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
+import { ContentService } from './services/content.service';
 
 const SITE_ORIGIN = 'https://resaleplot.com';
 
@@ -12,9 +13,11 @@ const SITE_ORIGIN = 'https://resaleplot.com';
 })
 export class App {
   protected readonly year = new Date().getFullYear();
+  protected readonly content = inject(ContentService);
   private readonly document = inject(DOCUMENT);
 
   constructor() {
+    this.content.load();
     inject(Router)
       .events.pipe(filter((event) => event instanceof NavigationEnd))
       .subscribe((event) => this.setCanonical(event.urlAfterRedirects));
